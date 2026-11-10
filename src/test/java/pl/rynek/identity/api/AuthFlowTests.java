@@ -300,7 +300,7 @@ class AuthFlowTests {
     @Test
     void notYetImplementedEndpointsStillReturn501ForLoggedInUser() throws Exception {
         String tokens = register(body(uniqueEmail())).andReturn().getResponse().getContentAsString();
-        mvc.perform(get("/api/v1/users/me/addresses").header(HttpHeaders.AUTHORIZATION, bearer(tokens)))
+        mvc.perform(get("/api/v1/users/me/saved").header(HttpHeaders.AUTHORIZATION, bearer(tokens)))
                 .andExpect(status().isNotImplemented());
     }
 

@@ -1,8 +1,14 @@
 package pl.rynek.identity.api;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import pl.rynek.identity.address.AddressService;
+import pl.rynek.identity.api.dto.AddressRequest;
+import pl.rynek.identity.api.dto.AddressResponse;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,10 +20,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import pl.rynek.identity.account.AccountService;
-import pl.rynek.identity.api.dto.CreateAddressRequest;
 import pl.rynek.identity.api.dto.SetPreferencesRequest;
 import pl.rynek.identity.api.dto.SetRolesRequest;
-import pl.rynek.identity.api.dto.UpdateAddressRequest;
 import pl.rynek.identity.api.dto.UpdateMeRequest;
 import pl.rynek.identity.api.dto.UserResponse;
 
@@ -27,9 +31,11 @@ import static pl.rynek.identity.common.NotImplemented.notImplemented;
 public class UsersController {
 
     private final AccountService accounts;
+    private final AddressService addresses;
 
-    public UsersController(AccountService accounts) {
+    public UsersController(AccountService accounts, AddressService addresses) {
         this.accounts = accounts;
+        this.addresses = addresses;
     }
 
     /**
@@ -76,32 +82,35 @@ public class UsersController {
      * Lista adresów. Dostęp: user.
      */
     @GetMapping("/api/v1/users/me/addresses")
-    public void listAddresses() {
-        throw notImplemented();
+    public List<AddressResponse> listAddresses(@AuthenticationPrincipal Jwt token) {
+        return addresses.list(userId(token)).stream().map(AddressResponse::of).toList();
     }
 
     /**
-     * Dodanie adresu. Dostęp: user.
+     * Dodanie adresu. Dostęp: user. Pierwszy adres staje się domyślny.
      */
     @PostMapping("/api/v1/users/me/addresses")
-    public void createAddress(@RequestBody CreateAddressRequest request) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.CREATED)
+    public AddressResponse createAddress(@AuthenticationPrincipal Jwt token, @Valid @RequestBody AddressRequest request) {
+        return AddressResponse.of(addresses.create(userId(token), request));
     }
 
     /**
      * Edycja adresu. Dostęp: user.
      */
     @PatchMapping("/api/v1/users/me/addresses/{addressId}")
-    public void updateAddress(@PathVariable String addressId, @RequestBody UpdateAddressRequest request) {
-        throw notImplemented();
+    public AddressResponse updateAddress(@AuthenticationPrincipal Jwt token, @PathVariable UUID addressId,
+                                         @Valid @RequestBody AddressRequest request) {
+        return AddressResponse.of(addresses.update(userId(token), addressId, request));
     }
 
     /**
      * Usunięcie adresu. Dostęp: user.
      */
     @DeleteMapping("/api/v1/users/me/addresses/{addressId}")
-    public void deleteAddress(@PathVariable String addressId) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAddress(@AuthenticationPrincipal Jwt token, @PathVariable UUID addressId) {
+        addresses.delete(userId(token), addressId);
     }
 
     /**
