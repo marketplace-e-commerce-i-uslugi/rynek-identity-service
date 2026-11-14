@@ -16,6 +16,8 @@ spring:
       ddl-auto: validate
 
 rynek:
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8083}
   jwt:
     issuer: ${JWT_ISSUER:rynek-identity}
     # Klucz prywatny RSA (PEM, PKCS#8). Pusty: klucz generowany przy starcie, tylko do pracy lokalnej

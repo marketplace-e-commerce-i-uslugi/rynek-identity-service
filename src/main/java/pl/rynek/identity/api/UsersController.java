@@ -18,8 +18,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestController;
 import pl.rynek.identity.account.AccountService;
+import pl.rynek.identity.account.PreferencesService;
+import pl.rynek.identity.account.SavedOfferService;
 import pl.rynek.identity.api.dto.SetPreferencesRequest;
 import pl.rynek.identity.api.dto.SetRolesRequest;
 import pl.rynek.identity.api.dto.UpdateMeRequest;
@@ -32,10 +36,14 @@ public class UsersController {
 
     private final AccountService accounts;
     private final AddressService addresses;
+    private final SavedOfferService saved;
+    private final PreferencesService preferences;
 
-    public UsersController(AccountService accounts, AddressService addresses) {
+    public UsersController(AccountService accounts, AddressService addresses, SavedOfferService saved, PreferencesService preferences) {
         this.accounts = accounts;
         this.addresses = addresses;
+        this.saved = saved;
+        this.preferences = preferences;
     }
 
     /**
@@ -74,8 +82,16 @@ public class UsersController {
      * Zainteresowania, lokalizacja, motyw jasny/ciemny. Dostęp: user.
      */
     @PutMapping("/api/v1/users/me/preferences")
-    public void setPreferences(@RequestBody SetPreferencesRequest request) {
-        throw notImplemented();
+    public PreferencesService.Preferences setPreferences(@AuthenticationPrincipal Jwt token, @RequestBody SetPreferencesRequest request) {
+        return preferences.save(userId(token), request.interests(), request.location(), request.theme());
+    }
+
+    /**
+     * Zapisane preferencje (ustawienia domyślne, gdy konto ich jeszcze nie zapisało). Dostęp: user.
+     */
+    @GetMapping("/api/v1/users/me/preferences")
+    public PreferencesService.Preferences getPreferences(@AuthenticationPrincipal Jwt token) {
+        return preferences.get(userId(token));
     }
 
     /**
@@ -117,24 +133,71 @@ public class UsersController {
      * Zapisane oferty. Dostęp: user.
      */
     @GetMapping("/api/v1/users/me/saved")
-    public void listSavedOffers() {
-        throw notImplemented();
+    public SavedOfferService.Page listSavedOffers(@AuthenticationPrincipal Jwt token, @RequestParam(required = false) String cursor,
+                                                  @RequestParam(required = false) Integer limit) {
+        return saved.list(userId(token), offset(cursor), limit(limit));
     }
 
     /**
      * Zapisz ofertę. Dostęp: user.
      */
     @PutMapping("/api/v1/users/me/saved/{offerId}")
-    public void saveOffer(@PathVariable String offerId) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveOffer(@AuthenticationPrincipal Jwt token, @PathVariable String offerId) {
+        saved.save(userId(token), offerId(offerId));
+    }
+
+    /**
+     * Czy oferta jest zapisana: 204 albo 404 (ikona zakładki na karcie oferty nie musi pobierać całej listy). Dostęp: user.
+     */
+    @GetMapping("/api/v1/users/me/saved/{offerId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void isOfferSaved(@AuthenticationPrincipal Jwt token, @PathVariable String offerId) {
+        if (!saved.isSaved(userId(token), offerId(offerId))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Oferta nie jest zapisana.");
+        }
     }
 
     /**
      * Usuń z zapisanych. Dostęp: user.
      */
     @DeleteMapping("/api/v1/users/me/saved/{offerId}")
-    public void unsaveOffer(@PathVariable String offerId) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unsaveOffer(@AuthenticationPrincipal Jwt token, @PathVariable String offerId) {
+        saved.unsave(userId(token), offerId(offerId));
+    }
+
+    private static UUID offerId(String value) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nie znaleziono oferty.");
+        }
+    }
+
+    private static int offset(String cursor) {
+        if (cursor == null || cursor.isBlank()) {
+            return 0;
+        }
+        try {
+            int value = Integer.parseInt(cursor);
+            if (value >= 0) {
+                return value;
+            }
+        } catch (NumberFormatException e) {
+            // niżej: 400
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nieprawidłowy kursor.");
+    }
+
+    private static int limit(Integer limit) {
+        if (limit == null) {
+            return 20;
+        }
+        if (limit < 1 || limit > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Limit musi wynosić od 1 do 50.");
+        }
+        return limit;
     }
 
     private static UUID userId(Jwt token) {

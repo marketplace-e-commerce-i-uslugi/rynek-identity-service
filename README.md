@@ -2,7 +2,7 @@
 
 `identity-service` — konta, logowanie, role, profil
 
-> Status: **konta i logowanie działają**: rejestracja, logowanie, odświeżanie i wylogowanie, profil (`GET`/`PATCH /users/me`), role z onboardingu, adresy dostawy (najwyżej 10, jeden domyślny; pierwszy staje się domyślny), JWKS, `GET /internal/users/{id}`, przypinanie kanału (`PUT /internal/users/{id}/channel`) i adres dla zamówień (`GET /internal/users/{id}/addresses/{addressId}`). Pozostałe endpointy z tabeli zwracają `501 Not Implemented` (RFC 7807).
+> Status: **konta i logowanie działają**: rejestracja, logowanie, odświeżanie i wylogowanie, profil (`GET`/`PATCH /users/me`), role z onboardingu, adresy dostawy (najwyżej 10, jeden domyślny; pierwszy staje się domyślny), JWKS, `GET /internal/users/{id}`, przypinanie kanału (`PUT /internal/users/{id}/channel`) i adres dla zamówień (`GET /internal/users/{id}/addresses/{addressId}`). Pozostałe endpointy z tabeli zwracają `501 Not Implemented` (RFC 7807). Zapisane oferty: `PUT`/`DELETE /users/me/saved/{offerId}` (idempotentne, oferta musi być opublikowana, najwyżej 500), `GET /users/me/saved` (od najnowszej, kursor to przesunięcie, karty z catalog; wstrzymana albo usunięta oferta znika z listy i wraca po publikacji) i `GET /users/me/saved/{offerId}` (204 albo 404, endpoint spoza dokumentu architektury). Preferencje: `PUT /users/me/preferences` zastępuje je w całości (zainteresowania do 20, lokalizacja do 100 znaków, motyw `light`/`dark`/`system`), `GET /users/me/preferences` (endpoint spoza dokumentu architektury) oddaje zapis albo ustawienia domyślne. Zależność: catalog (`/api/v1/offers/batch`).
 
 ## Uruchomienie
 

@@ -300,7 +300,8 @@ class AuthFlowTests {
     @Test
     void notYetImplementedEndpointsStillReturn501ForLoggedInUser() throws Exception {
         String tokens = register(body(uniqueEmail())).andReturn().getResponse().getContentAsString();
-        mvc.perform(get("/api/v1/users/me/saved").header(HttpHeaders.AUTHORIZATION, bearer(tokens)))
+        // Usunięcie konta (RODO) czeka na decyzję o tym, co dzieje się z kanałem, ofertami i zamówieniami.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, bearer(tokens)))
                 .andExpect(status().isNotImplemented());
     }
 
