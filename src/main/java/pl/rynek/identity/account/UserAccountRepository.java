@@ -11,6 +11,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
 
     Optional<UserAccount> findByPhone(String phone);
 
+    Optional<UserAccount> findByGoogleSubject(String googleSubject);
+
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);

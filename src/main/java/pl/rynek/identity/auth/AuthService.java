@@ -28,6 +28,8 @@ import pl.rynek.identity.account.Contacts;
 import pl.rynek.identity.account.UserAccount;
 import pl.rynek.identity.account.UserAccountRepository;
 import pl.rynek.identity.api.dto.AuthTokensResponse;
+import pl.rynek.identity.google.GoogleIdTokenVerifier;
+import pl.rynek.identity.google.GoogleIdTokenVerifier.GoogleIdentity;
 
 /**
  * Logowanie i sesje. Access token: JWT RS256 ({@code iss}, {@code sub}, {@code roles}, {@code sid}, {@code iat}, {@code exp}),
@@ -48,12 +50,14 @@ public class AuthService {
     private final JwtEncoder jwtEncoder;
     private final JwtProperties properties;
     private final Clock clock;
+    private final GoogleIdTokenVerifier google;
     /** Porównanie z tym skrótem, gdy loginu nie ma w bazie: odpowiedź trwa tyle samo co przy złym haśle. */
     private final String dummyPasswordHash;
 
     public AuthService(UserAccountRepository users, AccountService accounts, AuthSessionRepository sessions,
                        UsedRefreshTokenRepository usedTokens, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
-                       JwtProperties properties, Clock clock) {
+                       JwtProperties properties, Clock clock, GoogleIdTokenVerifier google) {
+        this.google = google;
         this.users = users;
         this.accounts = accounts;
         this.sessions = sessions;
@@ -68,11 +72,25 @@ public class AuthService {
     @Transactional
     public AuthTokensResponse login(String login, String password) {
         Optional<UserAccount> user = findByLogin(login.trim());
+        // Konto z samego Google nie ma hasła: wygląda to jak zły login lub hasło.
         String hash = user.map(UserAccount::getPasswordHash).orElse(dummyPasswordHash);
         if (!passwordEncoder.matches(password, hash) || user.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Nieprawidłowy login lub hasło.");
         }
         return startSession(user.get());
+    }
+
+    /** Logowanie przez Google: token sprawdza {@link GoogleIdTokenVerifier}, konto powstaje albo łączy się z istniejącym. */
+    @Transactional
+    public AuthTokensResponse loginWithGoogle(String idToken) {
+        GoogleIdentity identity = google.verify(idToken);
+        return startSession(accounts.loginWithGoogle(identity.subject(), identity.email(), identity.emailVerified(), identity.name()));
+    }
+
+    /** Wylogowanie ze wszystkich urządzeń: po zmianie hasła i po usunięciu konta. Access tokeny wygasają same (do 15 min). */
+    @Transactional
+    public void revokeAllSessions(UUID userId) {
+        sessions.revokeAllOf(userId, clock.instant());
     }
 
     /** Nowa sesja dla konta, np. zaraz po rejestracji. */

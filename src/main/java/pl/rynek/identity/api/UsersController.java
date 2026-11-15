@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestController;
+import pl.rynek.identity.account.AccountDeletionService;
 import pl.rynek.identity.account.AccountService;
 import pl.rynek.identity.account.PreferencesService;
 import pl.rynek.identity.account.SavedOfferService;
@@ -29,8 +30,6 @@ import pl.rynek.identity.api.dto.SetRolesRequest;
 import pl.rynek.identity.api.dto.UpdateMeRequest;
 import pl.rynek.identity.api.dto.UserResponse;
 
-import static pl.rynek.identity.common.NotImplemented.notImplemented;
-
 @RestController
 public class UsersController {
 
@@ -38,8 +37,11 @@ public class UsersController {
     private final AddressService addresses;
     private final SavedOfferService saved;
     private final PreferencesService preferences;
+    private final AccountDeletionService deletion;
 
-    public UsersController(AccountService accounts, AddressService addresses, SavedOfferService saved, PreferencesService preferences) {
+    public UsersController(AccountService accounts, AddressService addresses, SavedOfferService saved, PreferencesService preferences,
+                           AccountDeletionService deletion) {
+        this.deletion = deletion;
         this.accounts = accounts;
         this.addresses = addresses;
         this.saved = saved;
@@ -51,7 +53,7 @@ public class UsersController {
      */
     @GetMapping("/api/v1/users/me")
     public UserResponse getMe(@AuthenticationPrincipal Jwt token) {
-        return UserResponse.of(accounts.get(userId(token)));
+        return UserResponse.of(accounts.getActive(userId(token)));
     }
 
     /**
@@ -63,11 +65,12 @@ public class UsersController {
     }
 
     /**
-     * Usunięcie konta (RODO). Dostęp: user.
+     * Usunięcie konta (RODO): czyści dane osobowe i unieważnia sesje. Dostęp: user.
      */
     @DeleteMapping("/api/v1/users/me")
-    public void deleteMe() {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMe(@AuthenticationPrincipal Jwt token) {
+        deletion.delete(userId(token));
     }
 
     /**

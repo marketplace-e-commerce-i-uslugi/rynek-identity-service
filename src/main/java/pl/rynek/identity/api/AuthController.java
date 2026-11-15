@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pl.rynek.identity.account.AccountService;
+import pl.rynek.identity.account.PasswordResetService;
+import pl.rynek.identity.account.PhoneVerificationService;
 import pl.rynek.identity.api.dto.AuthTokensResponse;
 import pl.rynek.identity.api.dto.ConfirmPhoneVerificationRequest;
 import pl.rynek.identity.api.dto.LoginRequest;
@@ -22,17 +24,20 @@ import pl.rynek.identity.api.dto.RequestPhoneVerificationRequest;
 import pl.rynek.identity.api.dto.ResetPasswordRequest;
 import pl.rynek.identity.auth.AuthService;
 
-import static pl.rynek.identity.common.NotImplemented.notImplemented;
-
 @RestController
 public class AuthController {
 
     private final AccountService accounts;
     private final AuthService auth;
+    private final PasswordResetService passwordReset;
+    private final PhoneVerificationService phoneVerification;
 
-    public AuthController(AccountService accounts, AuthService auth) {
+    public AuthController(AccountService accounts, AuthService auth, PasswordResetService passwordReset,
+                          PhoneVerificationService phoneVerification) {
         this.accounts = accounts;
         this.auth = auth;
+        this.passwordReset = passwordReset;
+        this.phoneVerification = phoneVerification;
     }
 
     /**
@@ -56,8 +61,8 @@ public class AuthController {
      * Logowanie przez Google. Dostęp: pub.
      */
     @PostMapping("/api/v1/auth/oauth/google")
-    public void loginWithGoogle(@RequestBody LoginWithGoogleRequest request) {
-        throw notImplemented();
+    public AuthTokensResponse loginWithGoogle(@Valid @RequestBody LoginWithGoogleRequest request) {
+        return auth.loginWithGoogle(request.idToken());
     }
 
     /**
@@ -78,34 +83,38 @@ public class AuthController {
     }
 
     /**
-     * Prośba o reset hasła. Dostęp: pub.
+     * Prośba o reset hasła: zawsze 204, także dla nieznanego adresu. Dostęp: pub.
      */
     @PostMapping("/api/v1/auth/password/forgot")
-    public void requestPasswordReset(@RequestBody RequestPasswordResetRequest request) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void requestPasswordReset(@Valid @RequestBody RequestPasswordResetRequest request) {
+        passwordReset.request(request.email());
     }
 
     /**
      * Ustawienie nowego hasła. Dostęp: pub.
      */
     @PostMapping("/api/v1/auth/password/reset")
-    public void resetPassword(@RequestBody ResetPasswordRequest request) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordReset.reset(request.token(), request.password());
     }
 
     /**
      * Wysłanie kodu SMS. Dostęp: user.
      */
     @PostMapping("/api/v1/auth/phone/verify/request")
-    public void requestPhoneVerification(@RequestBody RequestPhoneVerificationRequest request) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void requestPhoneVerification(@AuthenticationPrincipal Jwt token, @Valid @RequestBody RequestPhoneVerificationRequest request) {
+        phoneVerification.request(UUID.fromString(token.getSubject()), request.phone());
     }
 
     /**
      * Potwierdzenie kodu. Dostęp: user.
      */
     @PostMapping("/api/v1/auth/phone/verify/confirm")
-    public void confirmPhoneVerification(@RequestBody ConfirmPhoneVerificationRequest request) {
-        throw notImplemented();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPhoneVerification(@AuthenticationPrincipal Jwt token, @Valid @RequestBody ConfirmPhoneVerificationRequest request) {
+        phoneVerification.confirm(UUID.fromString(token.getSubject()), request.code());
     }
 }

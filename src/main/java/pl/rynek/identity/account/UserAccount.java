@@ -54,6 +54,14 @@ public class UserAccount {
     @Enumerated(EnumType.STRING)
     private Set<Role> roles = EnumSet.noneOf(Role.class);
 
+    /** Stały identyfikator konta Google ({@code sub}); pusty, jeśli konto nigdy nie logowało się przez Google. */
+    @Column(name = "google_subject")
+    private String googleSubject;
+
+    /** Konto usunięte (RODO): dane osobowe wyczyszczone, wiersz zostaje dla zamówień i opinii w innych serwisach. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @Column(name = "created_at")
     private Instant createdAt;
 
@@ -72,6 +80,47 @@ public class UserAccount {
         this.roles = EnumSet.of(Role.BUYER);
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    /** Konto z logowania Google: bez hasła (można je ustawić przez reset hasła). */
+    public static UserAccount fromGoogle(String email, String googleSubject, String displayName, Instant now) {
+        UserAccount user = new UserAccount(email, null, null, displayName, now);
+        user.googleSubject = googleSubject;
+        return user;
+    }
+
+    public void linkGoogle(String googleSubject, Instant now) {
+        this.googleSubject = googleSubject;
+        this.updatedAt = now;
+    }
+
+    public void changePasswordHash(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = now;
+    }
+
+    /** Numer potwierdzony kodem SMS; zastępuje dotychczasowy. */
+    public void verifyPhone(String phone, Instant now) {
+        this.phone = phone;
+        this.phoneVerified = true;
+        this.updatedAt = now;
+    }
+
+    /** Czyści dane osobowe i dane logowania. Role, kanał i id zostają, żeby historia w innych serwisach pozostała spójna. */
+    public void anonymize(String displayName, Instant now) {
+        this.email = null;
+        this.phone = null;
+        this.phoneVerified = false;
+        this.passwordHash = null;
+        this.googleSubject = null;
+        this.displayName = displayName;
+        this.avatarUrl = null;
+        this.deletedAt = now;
+        this.updatedAt = now;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
     }
 
     public void changeDisplayName(String displayName, Instant now) {

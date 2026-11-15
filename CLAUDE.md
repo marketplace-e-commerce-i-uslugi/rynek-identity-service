@@ -2,7 +2,7 @@
 
 Mikroserwis platformy **Rynek**: `identity-service` — konta, logowanie, role, profil
 
-Zakres, endpointy i zdarzenia są opisane w `README.md`. Konta, logowanie, sesje, profil, role, adresy dostawy, zapisane oferty i preferencje działają (PostgreSQL + Flyway, Spring Security, JWT RS256). Pozostałe endpointy (Google, reset hasła, weryfikacja telefonu, usunięcie konta) zwracają 501. Nie dodawaj logiki bez wyraźnej prośby.
+Zakres, endpointy i zdarzenia są opisane w `README.md`. Konta, logowanie, sesje, profil, role, adresy dostawy, zapisane oferty i preferencje działają (PostgreSQL + Flyway, Spring Security, JWT RS256). Działają też Google (symulator), reset hasła, weryfikacja telefonu i usunięcie konta; e-mail i SMS idą na symulator `messaging.SandboxOutbox`.
 
 ## Wspólne konwencje API (§1 dokumentu architektury)
 

@@ -52,9 +52,73 @@ public class AccountService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nie znaleźliśmy tego konta."));
     }
 
+    /** Konto zalogowanego: usunięte (np. access token sprzed usunięcia, ważny jeszcze kilka minut) to 401. */
+    @Transactional(readOnly = true)
+    public UserAccount getActive(UUID userId) {
+        UserAccount user = get(userId);
+        if (user.isDeleted()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "To konto zostało usunięte.");
+        }
+        return user;
+    }
+
+    /** Nowe hasło po resecie. Konto z samego Google dostaje w ten sposób hasło i może logować się też przez e-mail. */
+    @Transactional
+    public UserAccount setPassword(UUID userId, String rawPassword) {
+        UserAccount user = getActive(userId);
+        user.changePasswordHash(passwordEncoder.encode(rawPassword), clock.instant());
+        return user;
+    }
+
+    /** Numer potwierdzony kodem SMS trafia do konta. Zajęty przez inne konto w międzyczasie to 409. */
+    @Transactional
+    public UserAccount verifyPhone(UUID userId, String phone) {
+        UserAccount user = getActive(userId);
+        if (!phone.equals(user.getPhone()) && users.existsByPhone(phone)) {
+            throw phoneTaken();
+        }
+        user.verifyPhone(phone, clock.instant());
+        flushOrConflict();
+        return user;
+    }
+
+    /**
+     * Konto dla tożsamości z Google: to samo konto Google loguje się zawsze tak samo; adres e-mail istniejącego konta
+     * zostaje z nim połączony (Google potwierdziło adres, więc to ten sam właściciel); inaczej powstaje nowe konto
+     * kupującego bez hasła. Niepotwierdzony adres nie wystarcza, bo pozwalałby przejąć cudze konto.
+     */
+    @Transactional
+    public UserAccount loginWithGoogle(String subject, String rawEmail, boolean emailVerified, String name) {
+        if (subject == null || subject.isBlank() || isBlank(rawEmail) || !emailVerified) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Konto Google nie ma potwierdzonego adresu e-mail.");
+        }
+        UserAccount known = users.findByGoogleSubject(subject).orElse(null);
+        if (known != null) {
+            return known;
+        }
+        String email = Contacts.email(rawEmail);
+        UserAccount byEmail = users.findByEmail(email).orElse(null);
+        if (byEmail != null) {
+            byEmail.linkGoogle(subject, clock.instant());
+            return byEmail;
+        }
+        UserAccount created = UserAccount.fromGoogle(email, subject, googleDisplayName(name, email), clock.instant());
+        users.save(created);
+        flushOrConflict();
+        return created;
+    }
+
+    private static String googleDisplayName(String name, String email) {
+        String base = isBlank(name) ? email.substring(0, email.indexOf('@')) : name.trim();
+        if (base.length() < 2) {
+            base = "Użytkownik";
+        }
+        return base.length() > 80 ? base.substring(0, 80) : base;
+    }
+
     @Transactional
     public UserAccount update(UUID userId, UpdateMeRequest request) {
-        UserAccount user = get(userId);
+        UserAccount user = getActive(userId);
         if (request.displayName() != null) {
             user.changeDisplayName(request.displayName().trim(), clock.instant());
         }
@@ -81,7 +145,7 @@ public class AccountService {
         if (roles.contains(Role.ADMIN)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Nie możesz nadać sobie roli administratora.");
         }
-        UserAccount user = get(userId);
+        UserAccount user = getActive(userId);
         user.chooseRoles(roles, clock.instant());
         return user;
     }

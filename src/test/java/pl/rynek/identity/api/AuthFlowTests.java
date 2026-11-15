@@ -297,14 +297,6 @@ class AuthFlowTests {
                 .andExpect(jsonPath("$.channelHandle").value("elektromarket"));
     }
 
-    @Test
-    void notYetImplementedEndpointsStillReturn501ForLoggedInUser() throws Exception {
-        String tokens = register(body(uniqueEmail())).andReturn().getResponse().getContentAsString();
-        // Usunięcie konta (RODO) czeka na decyzję o tym, co dzieje się z kanałem, ofertami i zamówieniami.
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, bearer(tokens)))
-                .andExpect(status().isNotImplemented());
-    }
-
     private ResultActions register(String json) throws Exception {
         return mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(json));
     }

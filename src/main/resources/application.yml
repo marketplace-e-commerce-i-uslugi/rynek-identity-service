@@ -18,6 +18,14 @@ spring:
 rynek:
   catalog:
     url: ${CATALOG_SERVICE_URL:http://localhost:8083}
+  # Adres aplikacji w linku z e-maila o zmianie hasła (/haslo?token=…).
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  messaging:
+    # Jedyny dostawca e-maila i SMS to symulator (wiadomości w logu i w /internal/sandbox/outbox, nic nie wychodzi).
+    provider: ${MESSAGING_PROVIDER:sandbox}
+  google:
+    # Pusty: symulator logowania Google bez sprawdzania podpisu (tylko lokalnie). Ustawiony: prawdziwa weryfikacja ID tokenu.
+    client-id: ${GOOGLE_CLIENT_ID:}
   jwt:
     issuer: ${JWT_ISSUER:rynek-identity}
     # Klucz prywatny RSA (PEM, PKCS#8). Pusty: klucz generowany przy starcie, tylko do pracy lokalnej
