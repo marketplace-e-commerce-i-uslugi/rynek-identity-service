@@ -58,6 +58,10 @@ public class AuthSession {
         }
     }
 
+    Instant getCreatedAt() {
+        return createdAt;
+    }
+
     UUID getId() {
         return id;
     }

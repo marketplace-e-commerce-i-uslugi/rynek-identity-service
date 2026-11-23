@@ -146,6 +146,25 @@ public class AuthService {
         sessions.findById(sessionId).ifPresent(session -> session.revoke(clock.instant()));
     }
 
+    /** Aktywna sesja konta: {@code current} to sesja, z której pytasz (claim {@code sid}). */
+    public record SessionInfo(UUID id, boolean current, java.time.Instant createdAt) {
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<SessionInfo> sessionsOf(UUID userId, UUID currentSessionId) {
+        return sessions.findActiveOf(userId, clock.instant()).stream()
+                .map(s -> new SessionInfo(s.getId(), s.getId().equals(currentSessionId), s.getCreatedAt())).toList();
+    }
+
+    /**
+     * Wylogowanie z pozostałych urządzeń. Odświeżanie tokenu przestaje tam działać od razu, a wydany access token wygasa
+     * w swoim czasie (nikt nie sprawdza go w bazie).
+     */
+    @Transactional
+    public void logoutOthers(UUID userId, UUID currentSessionId) {
+        sessions.revokeOthersOf(userId, currentSessionId, clock.instant());
+    }
+
     private Optional<UserAccount> findByLogin(String login) {
         if (Contacts.looksLikeEmail(login)) {
             return users.findByEmail(Contacts.email(login));

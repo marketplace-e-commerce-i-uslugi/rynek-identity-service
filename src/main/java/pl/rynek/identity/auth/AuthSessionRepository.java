@@ -17,6 +17,14 @@ interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> {
     @Query("select s from AuthSession s where s.refreshTokenHash = :hash")
     Optional<AuthSession> findForRefreshByTokenHash(String hash);
 
+    @Query("select s from AuthSession s where s.userId = :userId and s.revokedAt is null and s.expiresAt > :now order by s.createdAt desc")
+    java.util.List<AuthSession> findActiveOf(UUID userId, Instant now);
+
+    /** Wylogowanie z innych urządzeń: wszystkie aktywne sesje konta poza bieżącą. */
+    @Modifying
+    @Query("update AuthSession s set s.revokedAt = :now where s.userId = :userId and s.id <> :keep and s.revokedAt is null")
+    int revokeOthersOf(UUID userId, UUID keep, Instant now);
+
     /** Unieważnia wszystkie aktywne sesje konta (zmiana hasła, usunięcie konta). */
     @Modifying
     @Query("update AuthSession s set s.revokedAt = :now where s.userId = :userId and s.revokedAt is null")

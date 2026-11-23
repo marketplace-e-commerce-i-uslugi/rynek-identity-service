@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -80,6 +81,23 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal Jwt token) {
         auth.logout(UUID.fromString(token.getClaimAsString("sid")));
+    }
+
+    /**
+     * Aktywne sesje konta (urządzenia), od najnowszej; {@code current} oznacza tę, z której pytasz. Dostęp: user.
+     */
+    @GetMapping("/api/v1/users/me/sessions")
+    public java.util.List<AuthService.SessionInfo> listSessions(@AuthenticationPrincipal Jwt token) {
+        return auth.sessionsOf(UUID.fromString(token.getSubject()), UUID.fromString(token.getClaimAsString("sid")));
+    }
+
+    /**
+     * Wylogowanie ze wszystkich urządzeń poza bieżącym. Dostęp: user.
+     */
+    @PostMapping("/api/v1/users/me/sessions/logout-others")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutOtherSessions(@AuthenticationPrincipal Jwt token) {
+        auth.logoutOthers(UUID.fromString(token.getSubject()), UUID.fromString(token.getClaimAsString("sid")));
     }
 
     /**

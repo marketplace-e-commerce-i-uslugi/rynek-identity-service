@@ -203,6 +203,27 @@ class AuthFlowTests {
     }
 
     @Test
+    void sessionsListMarksCurrentAndLogoutOthersEndsTheRest() throws Exception {
+        String email = uniqueEmail();
+        String first = register(body(email)).andReturn().getResponse().getContentAsString();
+        String second = login(email, "tajnehaslo").andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get("/api/v1/users/me/sessions").header(HttpHeaders.AUTHORIZATION, bearer(second)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].current").value(true))
+                .andExpect(jsonPath("$[1].current").value(false));
+        mvc.perform(post("/api/v1/users/me/sessions/logout-others").header(HttpHeaders.AUTHORIZATION, bearer(second)))
+                .andExpect(status().isNoContent());
+
+        refresh(JsonPath.read(first, "$.refreshToken")).andExpect(status().isUnauthorized());
+        refresh(JsonPath.read(second, "$.refreshToken")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/users/me/sessions").header(HttpHeaders.AUTHORIZATION, bearer(second)))
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/users/me/sessions")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void protectedEndpointsNeedValidToken() throws Exception {
         mvc.perform(get("/api/v1/users/me"))
                 .andExpect(status().isUnauthorized())
