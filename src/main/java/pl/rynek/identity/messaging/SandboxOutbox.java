@@ -8,16 +8,15 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * Symulator dostawcy e-maila i SMS: nic nie wychodzi poza serwis. Wiadomości trafiają do pamięci (ostatnie 200) i do logu,
  * a {@code GET /internal/sandbox/outbox} pozwala je odczytać (link resetu, kod SMS) w testach i przy ręcznym sprawdzaniu.
- * Włączony domyślnie ({@code rynek.messaging.provider=sandbox}); innej wartości nie obsługujemy, bo nie ma prawdziwego dostawcy.
+ * Obsługuje kanał, dla którego nie ustawiono klucza prawdziwego dostawcy: {@link ResendEmailSender} (e-mail) i
+ * {@link SmsApiSender} (SMS) są {@code @Primary} i przejmują wysyłkę, gdy mają klucz.
  */
 @Component
-@ConditionalOnProperty(name = "rynek.messaging.provider", havingValue = "sandbox", matchIfMissing = true)
 public class SandboxOutbox implements EmailSender, SmsSender {
 
     private static final Logger log = LoggerFactory.getLogger(SandboxOutbox.class);

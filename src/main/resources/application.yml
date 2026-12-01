@@ -21,8 +21,18 @@ rynek:
   # Adres aplikacji w linku z e-maila o zmianie hasła (/haslo?token=…).
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
   messaging:
-    # Jedyny dostawca e-maila i SMS to symulator (wiadomości w logu i w /internal/sandbox/outbox, nic nie wychodzi).
-    provider: ${MESSAGING_PROVIDER:sandbox}
+    # Bez kluczy działa symulator (wiadomości w logu i w /internal/sandbox/outbox, nic nie wychodzi). Dostawca włącza się
+    # sam, gdy ustawisz klucz: e-mail przez Resend, SMS przez SMSAPI.pl.
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      # Nadawca z domeny zweryfikowanej w Resend, np. "Rynek <no-reply@twojadomena.pl>".
+      from: ${MAIL_FROM:}
+    smsapi:
+      token: ${SMSAPI_TOKEN:}
+      # Nazwa nadawcy zarejestrowana w SMSAPI (pusta: domyślny numer konta).
+      sender: ${SMSAPI_SENDER:}
+      # true: SMSAPI tylko waliduje wiadomość, nic nie wysyła i nie nalicza opłat.
+      test: ${SMSAPI_TEST:false}
   google:
     # Pusty: symulator logowania Google bez sprawdzania podpisu (tylko lokalnie). Ustawiony: prawdziwa weryfikacja ID tokenu.
     client-id: ${GOOGLE_CLIENT_ID:}

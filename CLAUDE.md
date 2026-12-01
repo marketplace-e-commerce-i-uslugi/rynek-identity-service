@@ -2,7 +2,7 @@
 
 Mikroserwis platformy **Rynek**: `identity-service` — konta, logowanie, role, profil
 
-Zakres, endpointy i zdarzenia są opisane w `README.md`. Konta, logowanie, sesje, profil, role, adresy dostawy, zapisane oferty i preferencje działają (PostgreSQL + Flyway, Spring Security, JWT RS256). Działają też Google (symulator), reset hasła, weryfikacja telefonu i usunięcie konta; e-mail i SMS idą na symulator `messaging.SandboxOutbox`.
+Zakres, endpointy i zdarzenia są opisane w `README.md`. Konta, logowanie, sesje, profil, role, adresy dostawy, zapisane oferty i preferencje działają (PostgreSQL + Flyway, Spring Security, JWT RS256). Działają też Google (symulator), reset hasła, weryfikacja telefonu i usunięcie konta; e-mail i SMS idą na symulator `messaging.SandboxOutbox`, a z kluczem przejmują je `ResendEmailSender` (`RESEND_API_KEY`, `MAIL_FROM`) i `SmsApiSender` (`SMSAPI_TOKEN`). Google z `GOOGLE_CLIENT_ID` weryfikuje prawdziwy ID token.
 
 ## Wspólne konwencje API (§1 dokumentu architektury)
 
